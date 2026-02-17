@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<title>MEKTEBSKE ASOCIJACIJE ONLINE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { font-family: system-ui; background:#1f2f3a; color:#fff; margin:0; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+.game { background:#2c3e50; border-radius:14px; padding:20px; max-width:1200px; width:100%; }
+h1{text-align:center;margin:0 0 10px;}
+.start-screen { display:flex; flex-direction:column; align-items:center; }
+.start-screen .subtitle {
+  font-size: 28px;  /* veća veličina, probaj i 32px ili više po želji */
+  font-style: italic;
+  color: #f1c40f;   /* zlatna boja */
+  margin: 10px 0 25px 0;
+  text-align: center;
+  font-weight: 600; /* pojača tekst */
+}
+.start-form { width:100%; max-width:400px; display:flex; flex-direction:column; gap:14px; }
+.start-form input, .start-form button { padding:12px; font-size:20px; border-radius:6px; border:none; text-align:center; }
+.columns { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:20px; }
+.column { background:#34495e; border-radius:12px; padding:8px; }
+.col-title { text-align:center; font-weight:bold; margin-bottom:6px; }
+/* ================== CELIJE ================== */
+.cell { 
+  background:#555; 
+  display:flex; 
+  align-items:center; 
+  justify-content:center; 
+  cursor:pointer; 
+  margin-bottom:6px; 
+  height:50px; 
+  border-radius:6px;
+
+  font-size:22px;
+  font-weight:bold;
+  color:#fff;
+
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+
+  min-width:0;          
+  box-sizing:border-box;
+}
+
+/* otvorene ćelije */
+.cell.open { 
+  background:#00c6ff; 
+  color:#003; 
+}
+
+/* riješene ćelije (svijetlo zelena) */
+.cell.solved { 
+  background:#7DCEA0;   
+  color:#0b3d1f;
+  font-weight:bold; 
+}
+
+/* ================== INPUT POLJE ================== */
+input.answer { 
+  width:100%; 
+  height:45px; 
+  font-size:23px;
+  font-weight:bold; 
+  text-align:center; 
+  border-radius:6px; 
+  border:none; 
+  margin-top:6px; 
+}
+
+/* disabled input (nije solved) */
+input.answer:disabled { 
+  background:#222; 
+  color:#888; 
+}
+
+/* solved input (tamno zelena) */
+input.answer.solved:disabled { 
+  background:#196f3d;   
+  color:#fff;
+  font-weight:bold;
+}
+
+.turn,.timer,.score,.winner { text-align:center; margin-top:10px; }
+
+.main-solution input.main-solved {
+  background:#0b3d1f !important;   /* tamno zelena */
+  color:#FFD700 !important;        /* žuta / zlatna */
+  font-weight:bold !important;
+  text-shadow: 0 0 2px #fff !important;
+}
+
+.main-solution input {
+  width:100%;
+  height:55px;
+  font-size:25px;
+  font-weight:bold;
+  border-radius:6px;
+  border:none;
+  text-align:center;
+ 
+  margin-top:6px;
+}
+/* ====== TOP BAR ====== */
+
+.top-bar {
+  position: relative;
+  text-align: center;
+}
+
+.turn-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+  margin-top: 10px;
+  background: rgba(255,255,255,0.05);
+  padding: 8px 15px;
+  border-radius: 8px;
+}
+
+/* Rezultati gore desno */
+.score {
+  position: absolute;
+  top: 0;
+  right: 0;
+  text-align: right;
+}
+
+.player-score {
+  margin-bottom: 6px;
+}
+
+/* ====== DONJI DIO ====== */
+
+.bottom-row {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.main-solution {
+  text-align: center;
+}
+
+.right-side {
+  position: absolute;
+  right: 0;
+  text-align: right;
+}
+
+.author {
+  margin-top: 6px;
+  font-size: 14px;
+  opacity: 0.8;
+  color: #999;   /* siva boja */
+}
+
+
+#passBtn {
+  height: 32px;          /* ista visina kao timer */
+  padding: 0 14px;
+  font-size: 15px;
+  border-radius: 6px;
+  background: #f39c12;   /* nova boja */
+  color: #fff;
+  font-weight: bold;
+  transition: 0.2s;
+}
+
+#passBtn:hover {
+  background: #e67e22;
+}
+
+#currentPlayerName {
+  font-weight: bold;
+  color: #FFD700;
+  font-size: 20px;
+ }
+
+.buttons { display:flex; justify-content:center; gap:10px; margin-top:15px; }
+button { padding:10px 16px; border:none; border-radius:6px; font-size:18px; cursor:pointer; }
+button:disabled { opacity:0.5; cursor:not-allowed; }
+@keyframes wrongFlash {
+  0%   { background:#e74c3c; }
+  50%  { background:#c0392b; }
+  100% { background:#e74c3c; }
+}
+
+.answer.wrong {
+  animation: wrongFlash 0.8s ease;
+  background:#e74c3c !important;
+  color:#fff !important;
+}
+
+#mainInput.wrong {
+  animation: wrongFlash 0.8s ease;
+  background:#e74c3c !important;
+  color:#fff !important;
+}
+
+/* ===== MOBITEL ===== */
+@media (max-width: 768px) {
+
+  body {
+    align-items: flex-start;
+    padding: 10px;
+  }
+
+  .game {
+    padding: 12px;
+  }
+
+  .columns {
+    grid-template-columns: repeat(2, 1fr); /* dvije kolone */
+  }
+
+  .cell {
+    height: 45px;
+    font-size: 18px;
+  }
+
+  input.answer,
+  .main-solution input {
+    font-size: 20px;
+  }
+
+  .turn-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+ .bottom-row {
+  flex-direction: column;
+  align-items: stretch;   /* važno */
+}
+
+.right-side {
+  position: static;
+  margin-top: 10px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;   /* 👈 poravnanje skroz desno */
+  text-align: right;       /* 👈 tekst autora desno */
+}
+
+
+
+  .score {
+    position: static;
+    text-align: center;
+    margin-bottom: 5px;
+  }
+}
+
+</style>
+</head>
+<body>
+<div id="winnerModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <div id="winnerMsg"></div>
+    <button id="winnerOkBtn">U redu</button>
+  </div>
+</div>
+
+<style>
+/* Overlay */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(0,0,40,0.9), rgba(0,0,0,0.95));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Glavna kutija */
+.modal-content {
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  padding: 45px 60px;
+  border-radius: 20px;
+    font-size: 26px;
+  font-weight: bold;
+  text-align: center;
+  min-width: 400px;
+  max-width: 90%;
+  border: 3px solid gold;
+  box-shadow:
+    0 0 25px rgba(255, 215, 0, 0.6),
+    0 0 60px rgba(0, 0, 0, 0.8);
+  color: #fff;
+  animation: scaleIn 0.3s ease-out;
+}
+
+/* Naslov */
+.modal-content h2 {
+  font-size: 35px;
+  margin-bottom: 20px;
+  color: gold;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  text-shadow: 0 0 10px rgba(255,215,0,0.8);
+}
+
+/* Ime pobjednika */
+.modal-content .winner-name {
+  font-size: 36px;
+  font-weight: bold;
+  margin: 15px 0;
+  color: #ffffff;
+  text-shadow:
+    0 0 8px rgba(255,255,255,0.8),
+    0 0 20px rgba(0,150,255,0.8);
+}
+
+/* Dugme */
+#winnerOkBtn {
+  margin-top: 25px;
+  padding: 12px 28px;
+  font-size: 33px;
+  font-weight: bold;
+  border-radius: 10px;
+  border: 2px solid gold;
+  cursor: pointer;
+  background: linear-gradient(135deg, gold, orange);
+  color: #000;
+  transition: all 0.2s ease;
+  box-shadow: 0 0 15px rgba(255,215,0,0.7);
+}
+
+#winnerOkBtn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 25px rgba(255,215,0,1);
+}
+
+/* Animacije */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.hidden {
+  display: none;
+}
+
+/* Warning varijanta */
+.warning-box {
+  border: 3px solid #ffcc00;
+  box-shadow:
+    0 0 20px rgba(255, 204, 0, 0.8),
+    0 0 50px rgba(0, 0, 0, 0.9);
+}
+
+.warning-box h2 {
+  color: #ffcc00;
+  text-shadow: 0 0 10px rgba(255,204,0,0.9);
+}
+
+.warning-box p {
+  font-size: 25px;
+  margin: 15px 0 25px;
+  line-height: 1.5;
+}
+
+/* Dugmad */
+.modal-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+#confirmYes,
+#confirmNo {
+  padding: 10px 25px;
+  font-size: 25px;
+  font-weight: bold;
+  border-radius: 8px;
+  border: 2px solid gold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#confirmYes {
+  background: linear-gradient(135deg, #27ae60, #2ecc71);
+  color: white;
+}
+
+#confirmNo {
+  background: linear-gradient(135deg, #c0392b, #e74c3c);
+  color: white;
+}
+
+#confirmYes:hover,
+#confirmNo:hover {
+  transform: scale(1.08);
+}
+
+</style>
+
+<<div class="game start-screen" id="startScreen">
+  <h1>MEKTEBSKE ASOCIJACIJE</h1>
+  <!-- NOVI TEKST ISPOD NASLOVA -->
+  <p class="subtitle">Gospodaru moj, Ti znanje moje proširi</p>
+
+  <div class="start-form">
+    <input id="playerName" placeholder="Upiši ime">
+    <input id="roomId" placeholder="Broj sobe">
+    <button id="joinBtn">ULAZ U SOBU</button>
+  </div>
+</div>
+<div id="confirmModal" class="modal hidden">
+  <div class="modal-content warning-box">
+    <h2>Upozorenje</h2>
+    <p id="confirmText">
+      Još nije riješena ova asocijacija.<br>
+      Želite li je prekinuti i početi novu?
+    </p>
+
+    <div class="modal-buttons">
+      <button id="confirmYes">DA</button>
+      <button id="confirmNo">NE</button>
+    </div>
+  </div>
+</div>
+<div id="alertModal" class="modal hidden">
+  <div class="modal-content warning-box">
+    <h2>GREŠKA!!!</h2>
+    <p id="alertText"></p>
+
+    <div class="modal-buttons">
+      <button id="alertOk">U REDU</button>
+    </div>
+  </div>
+</div>
+
+<div class="game" id="gameScreen" style="display:none">
+
+  <!-- GORNJI DIO -->
+  <div class="top-bar">
+    <h1>MEKTEBSKE ASOCIJACIJE</h1>
+
+    <!-- Rezultati gore desno -->
+    <div class="score" id="scoreBoard"></div>
+
+    <!-- Red ispod naslova -->
+    <div class="turn-row">
+      <div class="turn">
+        Na potezu: <span id="currentPlayerName"></span>
+      </div>
+
+      <div class="timer">
+        ⏰ <span id="turnTimerDisplay">30</span>s
+      </div>
+
+      <button id="passBtn">Dalje</button>
+    </div>
+  </div>
+
+
+  <!-- TABLA -->
+  
+  <div class="columns" id="columns"></div>
+
+
+  <!-- DONJI DIO -->
+  <div class="bottom-row">
+
+    <!-- Glavno rješenje (centar) -->
+    <div class="main-solution">
+     <input id="mainInput" placeholder="Glavno rješenje"
+       enterkeyhint="done"
+       inputmode="text">
+
+    </div>
+
+    <!-- Desno dugme + potpis -->
+    <div class="right-side">
+      <button id="newBtn">Nova asocijacija</button>
+      <div class="author">Priredio Sakib ef. Đonlagić</div>
+    </div>
+
+  </div>
+
+  <div class="winner" id="winnerMsg"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAbhIw9H8a-l9xDcVHePh4i7__1etSiw3E",
+  authDomain: "asocijacije-za-mekteb.firebaseapp.com",
+  databaseURL: "https://asocijacije-za-mekteb-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "asocijacije-za-mekteb",
+  storageBucket: "asocijacije-za-mekteb.firebasestorage.app",
+  messagingSenderId: "654713513619",
+  appId: "1:654713513619:web:52a28270bb128cb9f90f66"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let gameId=null, localPlayerId=null, turnTimer=null, turnTime=30;let gameData = null;
+
+/* ================= LOKALNE ASOCIJACIJE ================= */
+const gameDataStatic=[{
+
+    columns: [
+      { letter: "A", clues: ["pouka", "džamija", "klupa", "škola"], solution: ["MEKTEB", "MEJTEF"] },
+      { letter: "B", clues: ["knjiga", "znanje", "udžbenik", "nivo"], solution: ["ILMIHAL"] },
+	  { letter: "C", clues: ["srce", "iskrena", "duboka", "prava"], solution: ["VJERA", "DIN", "IMAN"] },
+      { letter: "D", clues: ["harfovi", "sukun", "hareketi", "tešdid"], solution: ["SUFARA", "ARAPSKA POČETNICA"] }
+    ],
+    main: ["MUALLIM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["islamska", "vjerska", "praktična", "nastava"], solution: ["POUKA"] },
+      { letter: "B", clues: ["Kaba", "Poslanikova", "bijela", "munara"], solution: ["DŽAMIJA"] },
+      { letter: "C", clues: ["musliman", "pokornost", "poslušnost", "odanost"], solution: ["ISLAM"] },
+      { letter: "D", clues: ["učenik", "redovni", "primjerni", "mladi"], solution: ["POLAZNIK"] }
+    ],
+    main: ["MEKTEB", "MEJTEF"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["28", "izgovor", "pisanje", "suglasnik"], solution: ["HARFOVI", "HARF", "ARAPSKA SLOVA"] },
+      { letter: "B", clues: ["fetha", "damma", "kesra", "samoglasnik"], solution: ["HAREKETI", "VOKALI"] },
+      { letter: "C", clues: ["pošta", "golub", "glava", "preporučeno"], solution: ["PISMO"] },
+      { letter: "D", clues: ["broj", "pustinja", "zaljev", "poluostrvo"], solution: ["ARAPSKI"] }
+    ],
+    main: ["SUFARA", "ARAPSKA POČETNICA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["knjiga", "nastava", "lekcija", "sveska"], solution: ["UDŽBENIK"] },
+      { letter: "B", clues: ["muallim", "džamija", "polaznici", "ponašanje"], solution: ["MEKTEB", "MEJTEF"] },
+      { letter: "C", clues: ["razina", "stupanj", "početni", "vodostaj"], solution: ["NIVO"] },
+      { letter: "D", clues: ["nauka", "površno", "suštinsko", "praktično"], solution: ["ZNANJE"] }
+    ],
+    main: ["ILMIHAL"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["Gospodar", "Stvoritelj", "Vladar", "Bog"], solution: ["ALLAH DŽ.Š.", "ALLAH"] },
+	  { letter: "B", clues: ["srce", "iskrena", "duboka", "prava"], solution: ["VJERA", "DIN"] },
+      { letter: "C", clues: ["Poslanik", "Mekka", "Medina", "Kurejš"], solution: ["MUHAMMED A.S.", "MUHAMMED"] },
+      { letter: "D", clues: ["dobri", "loši", "crni", "bijeli"], solution: ["LJUDI", "NARODI", "ČOVJEK"] }
+    ],
+    main: ["ISLAM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["para", "pitka", "slana", "tekuća"], solution: ["VODA"] },
+      { letter: "B", clues: ["glad", "hljeb", "pita", "poslastica"], solution: ["HRANA"] },
+      { letter: "C", clues: ["bolest", "zdravlje", "recept", "doktor"], solution: ["LIJEK"] },
+      { letter: "D", clues: ["planinski", "čisti", "vrelo", "rijeka"], solution: ["IZVOR"] }
+    ],
+    main: ["ZEMZEM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["posljednji", "počasni", "rukovanje", "govor"], solution: ["POZDRAV"] },
+      { letter: "B", clues: ["tišina", "rat", "sporazum", "uspostavljeni"], solution: ["MIR"] },
+      { letter: "C", clues: ["Allahov", "bereket", "odobravanje", "pomilovanje"], solution: ["BLAGOSLOV"] },
+      { letter: "D", clues: ["Kur'an", "islam", "pokornost", "sljedbenici"], solution: ["MUSLIMANI"] }
+    ],
+    main: ["SELAM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["noćni", "farz", "sunnet", "pet dnevnih"], solution: ["NAMAZ", "SALAT"] },
+      { letter: "B", clues: ["Objava", "Džibril", "Muhammed a.s.", "Hira"], solution: ["KUR'AN"] },
+      { letter: "C", clues: ["poglavlje", "ajeti", "114", "kratka"], solution: ["SURA"] },
+      { letter: "D", clues: ["najbolja", "zlatna", "zadnja", "ljubav"], solution: ["PRVA"] }
+    ],
+    main: ["EL-FATIHA", "FATIHA", "ELHAM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["objava", "Džibril", "odabran", "vjerovjesnik"], solution: ["ALLAHOV POSLANIK", "POSLANIK"] },
+      { letter: "B", clues: ["događaj", "12.", "rebiul-evvel", "rođenje"], solution: ["MEVLUD"] },
+      { letter: "C", clues: ["Kaba", "Kurejš", "Benu Hašim", "Zemzem"], solution: ["MEKKA"] },
+      { letter: "D", clues: ["ensarije", "bratimljenje", "muhadžiri", "Jesrib"], solution: ["MEDINA"] }
+    ],
+    main: ["MUHAMMED A.S.", "MUHAMMED"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["izgled", "boja", "nasmijano", "sumnjivo"], solution: ["LICE"] },
+      { letter: "B", clues: ["čestite", "prljave", "vrijedne", "snažne"], solution: ["RUKE"] },
+      { letter: "C", clues: ["pametna", "luda", "mudra", "vrat"], solution: ["GLAVA"] },
+      { letter: "D", clues: ["duge", "brze", "cipele", "čarape"], solution: ["NOGE"] }
+    ],
+    main: ["ABDESKI FARZI", "ABDESKI ŠARTI", "ABDESKI FARZOVI", "FARZOVI ABDESTA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["led", "kiša", "bunar", "more"], solution: ["VODA"] },
+      { letter: "B", clues: ["odjeća", "sušenje", "deterdžent", "posuđe"], solution: ["PRANJE"] },
+      { letter: "C", clues: ["ezan", "džemat", "dnevni", "bajram"], solution: ["NAMAZ"] },
+      { letter: "D", clues: ["ljudsko", "zdravo", "mrtvo", "koža"], solution: ["TIJELO"] }
+    ],
+    main: ["ABDEST"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["114", "poglavlje", "ajeti", "namaz"], solution: ["SURA"] },
+      { letter: "B", clues: ["Mushaf", "objava", "Kitab", "hafiz"], solution: ["KUR'AN"] },
+      { letter: "C", clues: ["razum", "govor", "učenje", "odjeća"], solution: ["LJUDI"] },
+      { letter: "D", clues: ["zadnja", "želja", "krajnja", "završna"], solution: ["POSLJEDNJA"] }
+    ],
+    main: ["EN-NAS", "NAS"]
+  },
+  {
+    columns: [
+     { letter: "A", clues: ["ezan", "rekat", "odluka", "nafila"], solution: ["NAMAZ", "SALAT"] },
+     { letter: "B", clues: ["Arefat", "ihrami", "Kaba", "kamenčići"], solution: ["HADŽ", "HADŽDŽ"] },
+	 { letter: "C", clues: ["ramazan", "jelo", "piće", "sustezanje"], solution: ["POST"] },
+     { letter: "D", clues: ["zlato", "davanje", "novac", "srebro"], solution: ["ZEKAT"] }
+    ],
+    main: ["ISLAMSKI ŠARTI"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["kuća", "čvrst", "dubok", "oslonac"], solution: ["TEMELJ"] },
+      { letter: "B", clues: ["pravda", "laž", "provjerena", "svjedok"], solution: ["ISTINA"] },
+      { letter: "C", clues: ["prava", "mnogoboštvo", "čista", "islam"], solution: ["VJERA"] },
+      { letter: "D", clues: ["namaski ruknovi", "3 i 3", "namaski uvjeti", "5+1"], solution: ["6", "ŠEST"] }
+    ],
+    main: ["IMANSKI ŠARTI"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["sunčano1", "kišovito", "čudno", "teško"], solution: ["VRIJEME"] },
+      { letter: "B", clues: ["džemat", "ikamet", "muktedija", "imam"], solution: ["MUJEZIN", "MUEZZIN"] },
+      { letter: "C", clues: ["šerefa", "alem", "kandilji", "džamija"], solution: ["MUNARA"] },
+      { letter: "D", clues: ["stub vjere", "dobrovoljni", "miradž", "dženaza"], solution: ["NAMAZ"] }
+    ],
+    main: ["EZAN"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["džamija", "zajednica", "imam", "muktedija"], solution: ["DŽEMAT"] },
+      { letter: "B", clues: ["poziv", "oglašavanje", "sabahski", "vrijeme"], solution: ["EZAN"] },
+      { letter: "C", clues: ["šerefa", "alem", "kandilji", "visoka"], solution: ["MUNARA"] },
+      { letter: "D", clues: ["farz-namazi", "muškarci", "učenje", "stojeći"], solution: ["IKAMET"] }
+    ],
+    main: ["MUJEZIN", "MUEZZIN"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["Ibrahim a.s.", "Ismail a.s.", "Mekka", "tavaf"], solution: ["KABA"] },
+      { letter: "B", clues: ["sjeveroistok", "sjeverozapad", "jugozapad", "strana"], solution: ["JUGOISTOK"] },
+      { letter: "C", clues: ["pravac", "kompas", "busola", "okretanje"], solution: ["SMJER"] },
+      { letter: "D", clues: ["uvjeti", "ruknovi", "pripreme", "naklanjavanje"], solution: ["NAMAZ"] }
+    ],
+    main: ["KIBLA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["džunub", "gargara", "istinšak", "kupanje"], solution: ["GUSUL"] },
+      { letter: "B", clues: ["pranje", "voda", "djelovi", "tijelo"], solution: ["ABDEST"] },
+      { letter: "C", clues: ["zemlja", "lice", "ruke", "nijet"], solution: ["TEJEMMUM"] },
+      { letter: "D", clues: ["kijam", "kiraet", "sedžda", "ruku"], solution: ["NAMASKI RUKNOVI", "SASTAVNI DIJELOVI NAMAZA"] }
+    ],
+    main: ["NAMASKI ŠARTI", "UVJETI ZA NAMAZ"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["Hadžera", "Zemzem", "arapi", "Kaba"], solution: ["ISMAIL A.S.", "ISMAIL"] },
+      { letter: "B", clues: ["Ishak a.s.", "Sara", "Azer", "vatra"], solution: ["IBRAHIM A.S.", "IBRAHIM"] },
+      { letter: "C", clues: ["stado", "vuna", "pas", "čoban"], solution: ["OVAN", "OVCA", "BRAVČE"] },
+      { letter: "D", clues: ["mlijeko", "trava", "Indija", "štala"], solution: ["KRAVA", "GOVEČE"] }
+    ],
+    main: ["KURBAN", "ŽRTVA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["šuma", "listopadno", "stablo", "zimzeleno"], solution: ["DRVO"] },
+      { letter: "B", clues: ["uživanje", "blagodati", "rijeke", "Ridvan"], solution: ["DŽENNET"] },
+      { letter: "C", clues: ["sehvi ...", "... iz zahvalnosti", "... tilavet", "namaski rukn"], solution: ["SEDŽDA"] },
+      { letter: "D", clues: ["šejtan", "vođa", "džin", "nevjernik"], solution: ["IBLIS"] }
+    ],
+    main: ["ADEM A.S.", "ADEM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["sur", "puhanje", "dva puta", "Sudnji dan"], solution: ["ISRAFIL"] },
+      { letter: "B", clues: ["kabur", "ispit", "sualdžije", "prva noć"], solution: ["MUNKIR I NEKIR"] },
+      { letter: "C", clues: ["smrt", "duša", "rastavljanje", "Melekul-mevt"], solution: ["AZRAIL"] },
+      { letter: "D", clues: ["džehennem", "čuvar", "strog", "snažan"], solution: ["MALIK"] }
+    ],
+    main: ["MELEKI"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["Musa a.s.", "Tora", "Stari zavjet", "jevreji"], solution: ["TEVRAT"] },
+      { letter: "B", clues: ["Psalmi", "vjerske pjesme", "Davud a.s.", "hebrejski"], solution: ["ZEBUR"] },
+      { letter: "C", clues: ["Isa a.s.", "Evanđelje", "kršćani", "najava Muhammeda a.s."], solution: ["INDŽIL"] },
+      { letter: "D", clues: ["Hira", "114 sura", "23 godine", "6236 ajeta"], solution: ["KUR'AN"] }
+    ],
+    main: ["KITABI", "VELIKE OBJAVE"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["potop", "lađa", "sin", "brdo Džudij"], solution: ["NUH A.S.", "NUH"] },
+      { letter: "B", clues: ["Allahov prijatelj", "Mezopotamija", "Azer", "lupanje kipova"], solution: ["IBRAHIM A.S.", "IBRAHIM"] },
+      { letter: "C", clues: ["Tevrat", "faraon", "Sinaj", "štap"], solution: ["MUSA A.S.", "MUSA"] },
+      { letter: "D", clues: ["Merjema", "bez oca", "Indžil", "havarijuni"], solution: ["ISA A.S.", "ISA"] }
+    ],
+    main: ["ULUL-AZM", "ODLUČNI POSLANICI"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["papir", "stranice", "radni", "knjiga"], solution: ["LISTOVI", "LIST"] },
+      { letter: "B", clues: ["... puta", "vijek", "ključanje vode", "metar"], solution: ["100", "STO", "STOTINA"] },
+      { letter: "C", clues: ["Džibril", "Poslanik", "Allahova dž.š.", "dostavljanje"], solution: ["OBJAVA"] },
+      { letter: "D", clues: ["nije velika", "tajna", "škola", "djevojčica"], solution: ["MALA"] }
+    ],
+    main: ["SUHUFI"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["kratka", "poglavlje", "ajeti", "114"], solution: ["SURA"] },
+      { letter: "B", clues: ["Mushaf", "610.", "23 godine", "hafiz"], solution: ["KUR'AN"] },
+      { letter: "C", clues: ["praskozorje", "buđenje", "početak dana", "svanuće"], solution: ["SVITANJE"] },
+      { letter: "D", clues: ["koja štiti", "koja čuva", "koja sprečava", "koja brani"], solution: ["ZAŠTITNICA"] }
+    ],
+    main: ["EL-FELEK", "FELEK"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["kratka", "mekanska", "medinska", "114"], solution: ["SURA"] },
+      { letter: "B", clues: ["Kitab", "džuz", "Objava", "Džibril"], solution: ["KUR'AN"] },
+      { letter: "C", clues: ["istinitost", "prijateljstvo", "savjet", "laž"], solution: ["ISKRENOST"] },
+      { letter: "D", clues: ["treći dio", "33,3%", "1/3", "veće od četvrtine"], solution: ["TREĆINA"] }
+    ],
+    main: ["EL-IHLAS", "IHLAS"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["Abbas", "Hamza", "Ebu Talib", "očev brat"], solution: ["AMIDŽA", "STRIC"] },
+      { letter: "B", clues: ["šejtan", "Iblis", "kletva", "otet"], solution: ["PROKLET"] },
+      { letter: "C", clues: ["poglavlje", "mekanska", "medinska", "ajeti"], solution: ["SURA"] },
+      { letter: "D", clues: ["dušman", "otvoreni", "skriveni", "podli"], solution: ["NEPRIJATELJ"] }
+    ],
+    main: ["EBU LEHEB"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["nos", "ispiranje", "dubina", "farz"], solution: ["ISTINŠAK"] },
+      { letter: "B", clues: ["usta", "grlo", "tri puta", "voda"], solution: ["GARGARE"] },
+      { letter: "C", clues: ["tijelo", "pranje", "cijelo", "pokvasiti"], solution: ["GASLI VUDŽUD"] },
+      { letter: "D", clues: ["nečisto", "polucija", "kupanje", "osoba"], solution: ["DŽUNUB"] }
+    ],
+    main: ["GUSUL"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["odluka", "srce", "riječi", "iskren"], solution: ["NIJET", "ZANIJETITI"] },
+      { letter: "B", clues: ["vrijedne", "čestite", "prljave", "sposobne"], solution: ["RUKE"] },
+      { letter: "C", clues: ["obrazi", "čelo", "vedro", "osmijeh"], solution: ["LICE"] },
+      { letter: "D", clues: ["crna", "lahka", "obradiva", "planeta"], solution: ["ZEMLJA"] }
+    ],
+    main: ["TEJEMMUM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["grad", "Kaba", "Zemzem", "harem"], solution: ["MEKKA"] },
+      { letter: "B", clues: ["Abdullah", "Amina", "Fatima", "Ebul Kasim"], solution: ["MUHAMMED A.S.", "MUHAMMED"] },
+      { letter: "C", clues: ["ajeti", "vrijednosti", "objavljena", "poglavlje"], solution: ["SURA"] },
+      { letter: "D", clues: ["starješine", "poglavica", "zajednica", "porodice"], solution: ["PLEME"] }
+    ],
+    main: ["KUREJŠ"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["životinja", "snažna", "kljove", "surla"], solution: ["SLON"] },
+      { letter: "B", clues: ["perje", "let", "jato", "jug"], solution: ["PTICE"] },
+      { letter: "C", clues: ["armija", "neprijateljska", "naoružana", "rat"], solution: ["VOJSKA"] },
+      { letter: "D", clues: ["kratka", "114", "ajet", "poglavlje"], solution: ["SURA"] }
+    ],
+    main: ["EL-FIL", "FIL"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["pijetao", "rujna", "buđenje", "lažna"], solution: ["ZORA"] },
+      { letter: "B", clues: ["kijam", "naklanjavanje", "čistoća", "stub vjere"], solution: ["NAMAZ"] },
+      { letter: "C", clues: ["među ... zida", "u ... oka", "dva i dva", "strane svijeta"], solution: ["4", "ČETIRI"] },
+      { letter: "D", clues: ["mujezin", "šerefa", "poziv", "džemat"], solution: ["EZAN"] }
+    ],
+    main: ["SABAH-NAMAZ", "SABAH"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["zapad", "sumrak", "nestajanje", "izlazak"], solution: ["ZALAZAK"] },
+      { letter: "B", clues: ["zvijezda", "žarko", "zubato", "čisto"], solution: ["SUNCE"] },
+      { letter: "C", clues: ["vrijeme", "obavljanje", "džemat", "sedžada"], solution: ["NAMAZ"] },
+      { letter: "D", clues: ["osjetila-čula", "prsti", "morska zvijezda", "stubovi islama"], solution: ["5", "PET"] }
+    ],
+    main: ["AKŠAM-NAMAZ", "AKŠAM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["nafila", "salat", "imam", "tespih"], solution: ["NAMAZ"] },
+      { letter: "B", clues: ["stajanje", "mirno", "noge", "red"], solution: ["KIJAM"] },
+      { letter: "C", clues: ["sastavni", "farz", "glavni", "dio"], solution: ["RUKN"] },
+      { letter: "D", clues: ["džuz", "ajet", "sura", "kitab"], solution: ["KUR'AN"] }
+    ],
+    main: ["KIRAET"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["kijam", "rukn", "Kur'an", "učenje"], solution: ["KIRAET"] },
+      { letter: "B", clues: ["rimski", "arapski", "indijski", "decimalni"], solution: ["BROJ"] },
+      { letter: "C", clues: ["džamija", "kibla", "spas", "stub vjere"], solution: ["NAMAZ"] },
+      { letter: "D", clues: ["pristup", "sura", "prva", "dova"], solution: ["FATIHA", "EL-FATIHA"] }
+    ],
+    main: ["REKAT"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["početni", "pobjednik", "vođa", "glavni"], solution: ["PRVI"] },
+      { letter: "B", clues: ["kijam", "kiraet", "ruku", "sedžde"], solution: ["REKAT"] },
+      { letter: "C", clues: ["dnevni", "bajram", "džuma", "noćni"], solution: ["NAMAZ", "SALAT"] },
+      { letter: "D", clues: ["veličanje", "uzdizanje", "zahvalnost", "tesbih"], solution: ["SLAVLJENJE"] }
+    ],
+    main: ["SUBHANEKE"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["kada", "tuš", "kabina", "umivaonik"], solution: ["KUPATILO"] },
+      { letter: "B", clues: ["Sunce", "sklonište", "šetnja", "napolje"], solution: ["IZLAZAK"] },
+      { letter: "C", clues: ["reći", "kazati", "riječ", "jezik"], solution: ["IZGOVORITI", "IZGOVARANJE"] },
+      { letter: "D", clues: ["šolja", "nužnik", "nužda", "klozet"], solution: ["WC"] }
+    ],
+    main: ["GUFRANEKE"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["stolica", "fotelja", "sijelo", "na iglama"], solution: ["SJEDENJE"] },
+      { letter: "B", clues: ["zadnje", "završno", "krajnje", "večera"], solution: ["POSLJEDNJE"] },
+      { letter: "C", clues: ["pet", "farz", "vitr", "sunnet"], solution: ["NAMAZ", "SALAT"] },
+      { letter: "D", clues: ["mir", "spas", "pozdrav", "mahsus"], solution: ["SELAM"] }
+    ],
+    main: ["KA'DEI-EHIRE"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["glavno", "početno", "mjesto", "obraćanje"], solution: ["PRVO"] },
+      { letter: "B", clues: ["na travi", "za stolom", "sofra", "na žeravici"], solution: ["SJEDENJE"] },
+      { letter: "C", clues: ["oblačenje", "ruknovi", "nijet", "salat"], solution: ["NAMAZ", "SALAT"] },
+      { letter: "D", clues: ["sura", "Kur'an", "ilahija", "mevlud"], solution: ["UČENJE"] }
+    ],
+    main: ["ET-TEHIJATU"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["namjera", "odluka", "srce", "jezik"], solution: ["NIJET"] },
+      { letter: "B", clues: ["farz", "glavni", "sastavni", "dio"], solution: ["RUKN"] },
+      { letter: "C", clues: ["start", "nula", "inicijativa", "novi život"], solution: ["POČETAK"] },
+      { letter: "D", clues: ["sabah", "podne", "ikindija", "akšam"], solution: ["NAMAZ", "SALAT"] }
+    ],
+    main: ["IFTITAHI-TEKBIR", "POČETNI TEKBIR"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["sofra", "brza", "začinjena", "obrok"], solution: ["HRANA"] },
+      { letter: "B", clues: ["bezalkoholno", "gazirano", "voda", "sokovi"], solution: ["PIĆE"] },
+      { letter: "C", clues: ["brzina", "količina", "sredstva", "nije zabranjena"], solution: ["DOZVOLJENA"] },
+      { letter: "D", clues: ["zlatni", "KM", "euro", "dolar"], solution: ["NOVAC"] }
+    ],
+    main: ["HALAL", "DŽAIZ"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["sofra", "brza", "začinjena", "obrok"], solution: ["HRANA"] },
+      { letter: "B", clues: ["bezalkoholno", "gazirano", "voda", "sokovi"], solution: ["PIĆE"] },
+      { letter: "C", clues: ["brzina", "količina", "sredstva", "nije dozvoljena"], solution: ["ZABRANJENA"] },
+      { letter: "D", clues: ["zlatni", "KM", "euro", "dolar"], solution: ["NOVAC"] }
+    ],
+    main: ["HARAM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["ešhuril-hurum", "sveti", "12.", "mjesec"], solution: ["ZUL-HIDŽE", "ZUL-HIDŽDŽE"] },
+      { letter: "B", clues: ["odgovor za..", "prsti na rukama", "ušur", "zapovijedi"], solution: ["10", "DESET"] },
+      { letter: "C", clues: ["ovca", "goveče", "deva", "Ismail a.s."], solution: ["KURBAN"] },
+      { letter: "D", clues: ["Kaba", "Arefat", "Muzdelifa", "ihrami"], solution: ["HADŽ", "HADŽDŽ"] }
+    ],
+    main: ["KURBAN-BAJRAM", "HADŽIJSKI BAJRAM", "HADŽI-BAJRAM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["velika", "mala", "nenamjerna", "lična"], solution: ["GREŠKA"] },
+      { letter: "B", clues: ["kurban", "bajram-namaz", "drugostepena", "dužnost"], solution: ["VADŽIB"] },
+      { letter: "C", clues: ["uvjeti", "ruknovi", "dova", "ikamet"], solution: ["NAMAZ", "SALAT"] },
+      { letter: "D", clues: ["kolebanje", "premišljanje", "nesigurnost", "dvojba"], solution: ["DVOUMLJENJE"] }
+    ],
+    main: ["SEHVI-SEDŽDA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["govor", "pisana", "dati svoju ..", "čovjek"], solution: ["RIJEČ"] },
+      { letter: "B", clues: ["zakletva", "lažno", "sud", "istinito"], solution: ["SVJEDOČENJE"] },
+      { letter: "C", clues: ["pobjednik", "vođa", "početni", "glavni"], solution: ["PRVI"] },
+      { letter: "D", clues: ["imanski", "islamski", "namaski", "gusulski"], solution: ["ŠART"] }
+    ],
+    main: ["KELIMEI-ŠEHADET"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["niz", "poredak", "prioritet", " potez"], solution: ["REDOSLIJED"] },
+      { letter: "B", clues: ["izostavljeni", "faita", "termin", "poziv"], solution: ["PROPUŠTENI"] },
+      { letter: "C", clues: ["rukn", "ajn/kifaje", "stroga", "obaveza"], solution: ["FARZ"] },
+      { letter: "D", clues: ["sedžada", "tespih", "dova", "nafila"], solution: ["NAMAZ", "SALAT"] }
+    ],
+    main: ["NAKLANJAVANJE"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["mezheb", "vođa", "džamija", "hodža"], solution: ["IMAM"] },
+      { letter: "B", clues: ["klanjači", "iktedejtu", "mesbuk", "mudrik"], solution: ["MUKTEDIJE"] },
+      { letter: "C", clues: ["ezan", "ikamet", "učenje", "tespih"], solution: ["MUJEZIN", "MUEZZIN"] },
+      { letter: "D", clues: ["poravnat", "popunjen", "zbijen", "red"], solution: ["SAFF", "SAF"] }
+    ],
+    main: ["DŽEMAT"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["džuz", "Kur'an", "zajedničko", "učenje"], solution: ["MUKABELA"] },
+      { letter: "B", clues: ["boravak", "džamija", "zadnja", "trećina"], solution: ["I'TIKAF"] },
+      { letter: "C", clues: ["sehur", "iftar", "sustezanje", "jelo"], solution: ["POST"] },
+      { letter: "D", clues: ["Bejtul-mal", "bajram", "sadaka", "osoba"], solution: ["SADEKATUL-FITR", "VITRE"] }
+    ],
+    main: ["RAMAZAN"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["mukabela", "post", "kandilji", "top"], solution: ["RAMAZAN"] },
+      { letter: "B", clues: ["obred", "pokreti", "učenje", "selam"], solution: ["NAMAZ", "SALAT"] },
+      { letter: "C", clues: ["mjesec", "zvijezde", "svjetiljka", "dan"], solution: ["NOĆNI", "NOĆ"] },
+      { letter: "D", clues: ["mliječni zubi", "prsti", "džuz", "5 X 4"], solution: ["20", "DVADESET"] }
+    ],
+    main: ["TERAVIH-NAMAZ", "TERAVIJA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["Lejletul-kadr", "Hira", "Džibril", "Muhammed a.s."], solution: ["KUR'AN"] },
+      { letter: "B", clues: ["dio", "30", "20", "hizb"], solution: ["DŽUZ"] },
+      { letter: "C", clues: ["kiraet", "dove", "ilahije", "zikr"], solution: ["UČENJE"] },
+      { letter: "D", clues: ["ćurs", "mihrab", "mahfil", "minber"], solution: ["DŽAMIJA"] }
+    ],
+    main: ["MUKABELA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["noć", "ručak", "lažna zora", "bereket"], solution: ["SEHUR"] },
+      { letter: "B", clues: ["suzdražavanje", "prava zora", "trenutak", "početak"], solution: ["IMSAK"] },
+      { letter: "C", clues: ["hrana", "hljeb", "sofra", "tanjir"], solution: ["JELO"] },
+      { letter: "D", clues: ["hurma", "voda", "kandilji", "akšam"], solution: ["IFTAR"] }
+    ],
+    main: ["POST", "SAVM", "SAWM", "SIJAM"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["nakit", "poluga", "šutnja", "dukat"], solution: ["ZLATO"] },
+      { letter: "B", clues: ["medalja", "novac", "boja", "govor"], solution: ["SREBRO"] },
+      { letter: "C", clues: ["vrijednost", "imovina", "641,5 grama", "91,6 grama"], solution: ["NISAB"] },
+      { letter: "D", clues: ["fond", "islamska", "zajednica", "vitre"], solution: ["BEJTUL-MAL"] }
+    ],
+    main: ["ZEKAT"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["bijeli", "odjeća", "zabrane", "nijet"], solution: ["IHRAMI"] },
+      { letter: "B", clues: ["krugovi", "sedam", "Kaba", "Crni kamen"], solution: ["TAVAF"] },
+      { letter: "C", clues: ["9. zul-hidže", "Dan", "boravak", "Adem i Hava"], solution: ["AREFAT"] },
+      { letter: "D", clues: ["Zemzem", "harem", "Kurejš", "grad"], solution: ["MEKKA"] }
+    ],
+    main: ["HADŽ", "HADŽDŽ"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["sat", "velika", "mala", "sekunde"], solution: ["KAZALJKE"] },
+      { letter: "B", clues: ["obrok", "dnevni", "svečani", "supa"], solution: ["RUČAK"] },
+      { letter: "C", clues: ["dova", "tekbir", "tesbih", "sedžada"], solution: ["NAMAZ"] },
+      { letter: "D", clues: ["ašere", "prsti", "ocjena", "dekada"], solution: ["10", "DESET"] }
+    ],
+    main: ["PODNE-NAMAZ", "PODNE"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["rana", "krasta", "bijeli", "omotati"], solution: ["ZAVOJ"] },
+      { letter: "B", clues: ["pamet", "pismo", "kapa", "tjeme"], solution: ["GLAVA"] },
+      { letter: "C", clues: ["koža", "obuća", "kuća", "lagana"], solution: ["MESTVE"] },
+      { letter: "D", clues: ["krpa", "vlažna", "ruka", "trag"], solution: ["POTIRANJE"] }
+    ],
+    main: ["MESH"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["izvor", "ušće", "obala", "korito"], solution: ["RIJEKA"] },
+      { letter: "B", clues: ["blagodati", "vjernici", "Ahiret", "Ridvan"], solution: ["DŽENNET"] },
+      { letter: "C", clues: ["vrlo kratka", "noć", "udaljenost", "staza"], solution: ["NAJKRAĆA"] },
+      { letter: "D", clues: ["ajeti", "Kur'an", "poglavlje", "114"], solution: ["SURA"] }
+    ],
+    main: ["EL-KEVSER", "KEVSER"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["negiranje", "poricanje", "nevjerovanje", "nezahvalnost"], solution: ["KUFR"] },
+      { letter: "B", clues: ["idolatrija", "politeizam", "sudrug", "božanstva"], solution: ["ŠIRK"] },
+      { letter: "C", clues: ["otpadništvo", "vjera", "murted", "Musejlema"], solution: ["RIDDET"] },
+      { letter: "D", clues: ["licemjerstvo", "dvoličnost", "laž", "pronevjera"], solution: ["NIFAK"] }
+    ],
+    main: ["TEŠKI GRIJESI"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["prijevoz", "destinacija", "avion", "život"], solution: ["PUTOVANJE"] },
+      { letter: "B", clues: ["brzina", "magistrala", "dani", "40 + 40"], solution: ["80", "OSAMDESET"] },
+      { letter: "C", clues: ["tri po pet", "četvrt sata", "pola mjeseca", "ćevapi"], solution: ["15", "PETNAEST"] },
+      { letter: "D", clues: ["namaz", "brkovi", "jezik", "vrijeme"], solution: ["SKRAĆIVANJE"] }
+    ],
+    main: ["MUSAFIR", "PUTNIK"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["jacija", "neparno", "ramazan", "džemat"], solution: ["VITR-NAMAZ", "VITR"] },
+      { letter: "B", clues: ["bronzani", "sreća", "smjena", "dimenzija"], solution: ["3.", "TREĆI"] },
+      { letter: "C", clues: ["broj", "kijam", "ruku", "sedžde"], solution: ["REKAT"] },
+      { letter: "D", clues: ["kiraet", "Kur'an", "napamet", "gledajući"], solution: ["UČENJE"] }
+    ],
+    main: ["KUNUT-DOVA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["zenit", "ručak", "kazaljke", "sjenka"], solution: ["PODNE"] },
+      { letter: "B", clues: ["minber", "govor", "hatib", "farz"], solution: ["HUTBA"] },
+      { letter: "C", clues: ["džamija", "zajednica", "saf", "muktedije"], solution: ["DŽEMAT"] },
+      { letter: "D", clues: ["sura El-Kehf", "gusul", "čas uslišenja", "odabrani dan"], solution: ["PETAK"] }
+    ],
+    main: ["DŽUMA-NAMAZ", "DŽUMA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["imanski šarti", "post ševala", "uvjeti", "ruknovi"], solution: ["6", "ŠEST"] },
+      { letter: "B", clues: ["početni", "tešrik", "Allahu ekber", "iftitahi"], solution: ["TEKBIR"] },
+      { letter: "C", clues: ["džamija", "zajednica", "saf", "muktedije"], solution: ["DŽEMAT"] },
+      { letter: "D", clues: ["minber", "govor", "hatib", "sunnet"], solution: ["HUTBA"] }
+    ],
+    main: ["BAJRAM-NAMAZ"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["Džibril", "Poslanici", "kitab", "suhufi"], solution: ["OBJAVA"] },
+      { letter: "B", clues: ["sufara", "tedžvid", "6236", "114"], solution: ["KUR'AN"] },
+      { letter: "C", clues: ["kilo", "milenijum", "... puta", "... i jedna noć"], solution: ["1000", "HILJADU"] },
+      { letter: "D", clues: ["mladi", "pun", "lunarni", "12"], solution: ["MJESEC"] }
+    ],
+    main: ["LEJLETUL-KADR", "NOĆ KADR"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["tri devetke", "3x3x3", "noć", "kosti šake"], solution: ["27", "DVADESET SEDAM"] },
+      { letter: "B", clues: ["ešhuril-hurum", "muharrem", "zul-ka'de", "zul-hidže"], solution: ["REDŽEB"] },
+      { letter: "C", clues: ["Mekka", "Ibrahim a.s.", "Ismail a.s.", "kisva"], solution: ["KABA"] },
+      { letter: "D", clues: ["Kuds", "Palestina", "prva kibla", "3. džamija"], solution: ["MESDŽIDUL-AKSA", "EL-AKSA"] }
+    ],
+    main: ["LEJLETUL-MIRADŽ", "MIRADŽ", "ISRA I MIRADŽ"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["jutro", "45 minuta", "za zglobove", "sadaka"], solution: ["DUHA-NAMAZ", "X", "X"] },
+      { letter: "B", clues: ["počast", "džamija", "ulazak", "sjedanje"], solution: ["TEHIJJETUL-MESDŽID"] },
+      { letter: "C", clues: ["nedoumica", "odluka", "dova", "uputa"], solution: ["ISTIHARA-NAMAZ"] },
+      { letter: "D", clues: ["molitva", "halal", "želja", "potreba"], solution: ["SALATUL-HADŽE", "HADŽE-NAMAZ"] }
+    ],
+    main: ["NAFILE-NAMAZI", "NAFILA-NAMAZI"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["bijeli", "čaršafi", "kupanje", "umrla osoba"], solution: ["ĆEFINI", "KEFINI"] },
+      { letter: "B", clues: ["Azrail", "duša", "tijelo", "Ahiret"], solution: ["SMRT"] },
+      { letter: "C", clues: ["stroga", "dužnost", "zajednica", "vrsta farza"], solution: ["FARDI-KIFAJE", "FARZI-KIFAJE"] },
+      { letter: "D", clues: ["saf", "imam", "muktedije", "džamija"], solution: ["DŽEMAT"] }
+    ],
+    main: ["DŽENAZA-NAMAZ", "DŽENAZA"]
+  },
+  {
+    columns: [
+      { letter: "A", clues: ["zikr", "mujezin", "sedžada", "digitalni"], solution: ["TESPIH"] },
+      { letter: "B", clues: ["vjera", "islam", "Maliki jevmi", "dušmanin"], solution: ["DIN"] },
+      { letter: "C", clues: ["uslov", "uvjet", "farz", "imanski"], solution: ["ŠART"] },
+      { letter: "D", clues: ["parni", "neparni", "decimalni", "prirodni"], solution: ["BROJ", "BROJEVI"] }
+    ],
+    main: ["33", "TRIDESET TRI"]
+  }];
+
+/* ================= POMOĆNE FUNKCIJE ================= */
+function getRandomAssocIndex(){ return Math.floor(Math.random()*gameDataStatic.length); }
+function levenshtein(a, b) {
+  const matrix = [];
+
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          matrix[i][j - 1] + 1,
+          matrix[i - 1][j] + 1
+        );
+      }
+    }
+  }
+
+  return matrix[b.length][a.length];
+}
+
+function normalize(t){
+  return t
+    .toLowerCase()
+    // dijakritici
+    .replace(/dž/g, 'dz')
+    .replace(/č|ć/g, 'c')
+    .replace(/š/g, 's')
+    .replace(/ž/g, 'z')
+    .replace(/đ/g, 'd')
+    // uklanjanje razmaka i znakova
+    .replace(/[\s\-'",.]/g, '')
+    .trim();
+}
+function isCorrect(input, solution){
+
+  const normInput = normalize(input);
+
+  const checkOne = (sol) => {
+    const normSol = normalize(sol);
+    const distance = levenshtein(normInput, normSol);
+
+    if(normSol.length <= 4){
+      return distance === 0;   // kratke riječi bez greške
+    }
+
+    return distance <= 1;      // duže riječi 1 greška
+  };
+
+  if(Array.isArray(solution)){
+    return solution.some(checkOne);
+  }
+
+  return checkOne(solution);
+}
+
+function columnScore(state){ return 5+(4-(state.openedCells?.length||0)); }
+function unresolvedColumnScore(state){ return 5+(4-(state.openedCells?.length||0)); }
+
+/* ================= DOM ELEMENTI ================= */
+const startScreen=document.getElementById("startScreen");
+const gameScreen=document.getElementById("gameScreen");
+const turnTimerDisplay=document.getElementById("turnTimerDisplay");
+const currentPlayerName=document.getElementById("currentPlayerName");
+const passBtn=document.getElementById("passBtn");
+const scoreBoard=document.getElementById("scoreBoard");
+const winnerMsg=document.getElementById("winnerMsg");
+const columns=document.getElementById("columns");
+const mainInput=document.getElementById("mainInput");
+const newBtn=document.getElementById("newBtn");
+const joinBtn=document.getElementById("joinBtn");
+const playerNameInput=document.getElementById("playerName");
+const roomInput=document.getElementById("roomId");
+
+/* ================= TIMER ================= */
+
+turnTimer = null;
+
+function startGlobalTimer(turnEndTime){
+
+  clearInterval(turnTimer);
+
+  turnTimer = setInterval(() => {
+
+    if(!turnEndTime) return;
+
+    const timeLeft = Math.ceil((turnEndTime - Date.now()) / 1000);
+
+    turnTimerDisplay.textContent = timeLeft > 0 ? timeLeft : 0;
+
+    if(timeLeft <= 0){
+
+      clearInterval(turnTimer);
+
+      // SAMO IGRAČ NA POTEZU MOŽE PREBACITI POTEZ
+      if(gameData && gameData.currentPlayer === localPlayerId){
+          passTurn();
+      }
+    }
+
+  }, 250);
+}
+
+async function passTurn() {
+  if (!gameId) return;
+
+  await db.ref("games/" + gameId).transaction(game => {
+    if (!game) return;
+
+    if (!game.players) return game;
+
+    const ids = Object.keys(game.players);
+
+    if (ids.length === 0) return game;
+
+    // Ako openedThisTurn pripada nepostojećem igraču
+    if (game.openedThisTurn && !ids.includes(game.openedThisTurn)) {
+      game.openedThisTurn = null;
+    }
+
+    // Ako currentPlayer ne postoji
+    if (!ids.includes(game.currentPlayer)) {
+      game.currentPlayer = ids[0];
+    } else {
+      const currentIndex = ids.indexOf(game.currentPlayer);
+      const nextIndex = (currentIndex + 1) % ids.length;
+      game.currentPlayer = ids[nextIndex];
+    }
+
+    game.openedThisTurn = null;
+    game.turnEndTime = Date.now() + 30000;
+  game.mainWrong = false;
+    game.mainWrongText = "";
+    game.mainWrongPlayer = null;
+
+    return game;
+  });
+}
+
+function autoResizeText(cell){
+  requestAnimationFrame(() => {
+    let fontSize = 22;
+    cell.style.fontSize = fontSize + "px";
+
+    while(cell.scrollWidth > cell.clientWidth && fontSize > 12){
+      fontSize--;
+      cell.style.fontSize = fontSize + "px";
+    }
+  });
+}
+function showConfirm(message){
+  return new Promise(resolve => {
+    const modal = document.getElementById("confirmModal");
+    const text = document.getElementById("confirmText");
+    const yesBtn = document.getElementById("confirmYes");
+    const noBtn = document.getElementById("confirmNo");
+
+    text.innerHTML = message;
+    modal.classList.remove("hidden");
+
+    yesBtn.onclick = () => {
+      modal.classList.add("hidden");
+      resolve(true);
+    };
+
+    noBtn.onclick = () => {
+      modal.classList.add("hidden");
+      resolve(false);
+    };
+  });
+}
+
+function showAlert(message){
+  return new Promise(resolve => {
+    const modal = document.getElementById("alertModal");
+    const text = document.getElementById("alertText");
+    const okBtn = document.getElementById("alertOk");
+
+    text.innerHTML = message;
+    modal.classList.remove("hidden");
+
+    okBtn.onclick = () => {
+      modal.classList.add("hidden");
+      resolve();
+    };
+  });
+}
+
+/* ================= RENDER ================= */
+function render(data){
+    if(!data) return;
+
+    const assoc = gameDataStatic[data.assocIndex];  // <-- jedinstvena definicija
+if (data.openedThisTurn && !data.players?.[data.openedThisTurn]) {
+    data.openedThisTurn = null;
+}
+
+   if(data.mainSolved){
+    mainInput.value = Array.isArray(assoc.main) ? assoc.main[0] : assoc.main; 
+    mainInput.classList.add("main-solved");
+    mainInput.disabled = true;
+} else {
+    // RESET NA SVAKI RENDER AKO NIJE RIJEŠENO
+    mainInput.value = "";
+    mainInput.classList.remove("main-solved"); // 🔥 KLJUČNO
+    mainInput.classList.remove("wrong");
+    mainInput.disabled = false;
+}
+
+
+    const allFieldsOpened = data.columns.every(
+        c => (c.openedCells?.length || 0) === 4
+    );
+
+    if(data.turnEndTime){
+        startGlobalTimer(data.turnEndTime);
+    }
+
+    startScreen.style.display = "none";
+gameScreen.style.display = "block";
+winnerMsg.textContent = "";
+
+// Samo JEDNA deklaracija players
+const players = Object.entries(data.players || {});
+currentPlayerName.textContent = data.players[data.currentPlayer]?.name || "";
+
+// score board
+scoreBoard.innerHTML = "";
+
+const maxScore = Math.max(...players.map(x => x[1].score));
+
+players.forEach(([id, p]) => {
+    const d = document.createElement("div");
+    d.className = "player-score";
+
+    // Ime igrača
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = p.name + ": ";
+    d.appendChild(nameSpan);
+
+    // Bodovi
+    const scoreSpan = document.createElement("span");
+    scoreSpan.textContent = p.score + " bod. ";
+    d.appendChild(scoreSpan);
+
+    // Pobjede (ikona pehara)
+    const wins = p.wins || 0;
+    if (wins > 0) {
+        const trophySpan = document.createElement("span");
+        trophySpan.innerHTML = "🏆 x" + wins; // ikona pehara + broj pobjeda
+        trophySpan.style.marginLeft = "8px";
+        d.appendChild(trophySpan);
+    }
+
+    scoreBoard.appendChild(d);
+});
+
+  columns.innerHTML="";
+  assoc.columns.forEach((col,i)=>{
+    if(!data.columns[i]) data.columns[i]={openedCells:[],solved:false};
+    const state=data.columns[i];
+    if(!state.openedCells) state.openedCells=[];
+    if(typeof state.solved!=="boolean") state.solved=false;
+
+    const colDiv=document.createElement("div");
+    colDiv.className="column";
+    const title=document.createElement("div");
+    title.className="col-title"; title.textContent=col.letter;
+    colDiv.appendChild(title);
+
+   col.clues.forEach((clue,ci)=>{
+  const cell = document.createElement("div");
+  cell.className = "cell";
+
+  if(state.solved){
+  cell.classList.add("solved");   // 🟢 riješeno
+  cell.textContent = clue;
+}
+else if(state.openedCells.includes(ci)){
+  cell.classList.add("open");     // 🔵 samo otvoreno
+  cell.textContent = clue;
+}
+else{
+  cell.textContent = col.letter + (ci+1);
+}
+
+  autoResizeText(cell);  
+  
+cell.onclick = () => {
+
+  if(data.finished) return;
+  if(data.currentPlayer !== localPlayerId) return;
+  if(state.solved) return;
+
+  // već je otvorio jedno polje u ovom potezu
+  if(data.openedThisTurn === localPlayerId) return;
+
+  db.ref("games/" + gameId).transaction(game => {
+
+    if(!game) return;
+
+    if(!game.columns[i])
+      game.columns[i] = { openedCells:[], solved:false };
+
+    if(!game.columns[i].openedCells)
+      game.columns[i].openedCells = [];
+
+    if(game.columns[i].openedCells.includes(ci))
+      return game;
+
+    game.columns[i].openedCells.push(ci);
+
+    game.openedThisTurn = localPlayerId;
+	  // update turnEndTime
+    game.turnEndTime = Date.now() + 30*1000;
+
+    return game;
+  });
+
+};
+
+      colDiv.appendChild(cell);
+    });
+
+const input = document.createElement("input");
+input.className = "answer";
+input.placeholder = "Rješenje";
+
+/* 👇 ovo dodaj */
+input.setAttribute("enterkeyhint", "done");
+input.setAttribute("inputmode", "text");
+
+if(allFieldsOpened){
+    // SVA POLJA OTVORENA → igrač na potezu može unositi
+    input.disabled =
+        data.finished ||
+        data.currentPlayer !== localPlayerId ||
+        state.solved;
+}
+else{
+    // NISU sva polja otvorena → mora otvoriti jedno u toj koloni u ovom potezu
+    input.disabled =
+        data.finished ||
+        data.currentPlayer !== localPlayerId ||
+        state.solved ||
+        state.openedCells.length === 0 ||
+        data.openedThisTurn !== localPlayerId;
+}
+
+if(state.wrong){
+  input.value = state.wrongText;  // prikaži šta je igrač napisao
+  input.classList.add("wrong");
+}
+
+
+if(state.solved){
+  input.value = col.solution[0];
+  input.classList.add("solved");   // 🟢 tamno zelen
+}
+
+
+input.onkeydown = e => {
+  if(e.key !== "Enter") return;
+  if(data.currentPlayer !== localPlayerId) return;
+  if(data.finished) return;
+
+  const correct = isCorrect(input.value, col.solution);
+
+  if(correct){
+    // tačan odgovor
+    db.ref("games/"+gameId).transaction(game=>{
+      if(!game) return;
+      game.columns[i].solved = true;
+      game.players[localPlayerId].score += columnScore(game.columns[i]);
+      game.turnEndTime = Date.now() + 30 * 1000;
+      return game;
+    });
+    input.value = "";
+  } else {
+    // ❌ pogrešan odgovor → ostavi tekst i pokaži crveno
+    db.ref("games/"+gameId).transaction(game=>{
+      if(!game) return;
+      game.columns[i].wrong = true;
+      game.columns[i].wrongPlayer = localPlayerId;
+      game.columns[i].wrongText = input.value;  // spremi šta je napisano
+      return game;
+    });
+
+    // odmah dodaj klasu za animaciju
+    input.classList.add("wrong");
+
+    setTimeout(() => {
+      input.classList.remove("wrong");
+      // reset u bazi nakon animacije
+      db.ref("games/"+gameId+"/columns/"+i).update({
+        wrong: false,
+        wrongPlayer: null,
+        wrongText: ""
+      });
+      passTurn();  // prebaci potez nakon što animacija završi
+    }, 800);
+  }
+};
+
+
+
+    colDiv.appendChild(input);
+    columns.appendChild(colDiv);
+  });
+
+/* GLAVNO RJEŠENJE */
+const allColumnsSolved = data.columns.every(c => c.solved);
+
+
+// Omogućiti unos glavnog rješenja ako:
+// - igra nije završena
+// - igrač je na potezu
+// - glavno rješenje još nije pogođeno
+// - i (sva polja otvorena || sve kolone riješene)
+mainInput.disabled = data.finished ||
+                     data.currentPlayer !== localPlayerId ||
+                     data.mainSolved ||
+                     (!allFieldsOpened && !allColumnsSolved && data.openedThisTurn !== localPlayerId);
+
+// ✅ PRAVILAN REDOSLIJED: prvo riješeno, zatim pogrešno, pa reset
+if(data.mainSolved){
+  mainInput.value = Array.isArray(assoc.main) ? assoc.main[0] : assoc.main; 
+  mainInput.classList.add("main-solved"); // 🔹 klasa za tamno zelenu i žuta slova
+  mainInput.classList.remove("wrong");
+  mainInput.disabled = true;
+}
+
+else if(data.mainWrong){
+    mainInput.value = data.mainWrongText || "";   // tekst koji je igrač unio
+    mainInput.classList.add("wrong");             // animacija crvenog polja
+    mainInput.style.background = "#e74c3c";      // crvena pozadina
+    mainInput.style.color = "#fff";               // pojačaj kontrast
+} 
+else {
+    mainInput.value = "";
+    mainInput.style.background = "";
+    mainInput.style.color = "";
+    mainInput.classList.remove("wrong");
+}
+
+
+
+mainInput.onkeydown = async e => {
+  if(e.key !== "Enter") return;
+  if(data.currentPlayer !== localPlayerId) return;
+  if(data.finished) return;
+
+  const text = mainInput.value;
+
+if(isCorrect(text, assoc.main)){
+  await db.ref("games/"+gameId).transaction(game=>{
+    if(!game) return;
+
+    let bonus = 0;
+    game.columns.forEach(c=>{
+      if(!c.solved){
+        bonus += unresolvedColumnScore(c);
+        c.solved = true;
+        c.openedCells = [0,1,2,3];
+      }
+    });
+
+    // dodaj bodove igraču
+    game.players[localPlayerId].score += 15 + bonus;
+
+    game.mainSolved = true;
+
+    // 🔥 OVDJE RAČUNAMO POBJEDNIKA
+    const players = Object.entries(game.players || {});
+    const maxScore = Math.max(...players.map(p => p[1].score));
+    const winners = players.filter(p => p[1].score === maxScore);
+
+    winners.forEach(([id, p]) => {
+      if (!p.wins) p.wins = 0;
+      p.wins += 1;
+    });
+
+    game.finished = true;
+
+    return game;
+  });
+
+    clearInterval(turnTimer);
+  } else {
+    // POGREŠNO – zadrži tekst, pocrveni animacijom
+    await db.ref("games/"+gameId).transaction(game=>{
+      if(!game) return;
+      game.mainWrong = true;
+      game.mainWrongText = text;
+      game.mainWrongPlayer = localPlayerId;
+      return game;
+    });
+
+    // restart animacije
+    mainInput.classList.remove("wrong");
+    void mainInput.offsetWidth; // force reflow
+    mainInput.classList.add("wrong");
+
+    mainInput.style.color = "#fff"; // uvijek bijelo
+
+    // ne brisati unos odmah, protivnik vidi tekst
+    setTimeout(() => passTurn(), 1200); // prebaci potez kasnije
+  }
+};
+
+
+
+passBtn.disabled =
+    data.finished || 
+    data.currentPlayer !== localPlayerId ||
+    (
+        !allFieldsOpened &&
+        data.openedThisTurn !== localPlayerId
+    );
+
+/* PORUKA ZA POBJEDNIKA KADA JE IGRA ZAVRŠENA */
+if(data.finished){
+    // Zaustavi tajmer
+    clearInterval(turnTimer);
+
+    const players = Object.entries(data.players || {});
+    const maxScore = Math.max(...players.map(p => p[1].score));
+    const winner = players.find(p => p[1].score === maxScore)[1].name;
+
+    const winnerMsgDiv = document.getElementById("winnerMsg");
+    const winnerModal = document.getElementById("winnerModal");
+
+    // Reset sadržaja modalnog prozora
+    winnerMsgDiv.innerHTML = `<strong>Pobjednik ove asocijacije je: ${winner}</strong><br><br>`;
+
+    // Dodaj ukupne pobjede svih igrača
+    players.forEach(([id, p]) => {
+        const wins = p.wins || 0;
+        const div = document.createElement("div");
+        div.textContent = `${p.name} ${wins} 🏆`;
+        winnerMsgDiv.appendChild(div);
+    });
+
+    // Prikaži modal
+    winnerModal.style.display = "flex";
+}
+
+// Dugme "U redu" zatvara modal
+document.getElementById("winnerOkBtn").onclick = () => {
+    document.getElementById("winnerModal").style.display = "none";
+};
+
+
+passBtn.onclick = passTurn;
+
+
+/* ================= NOVA ASOCIJACIJA / RESET SA ROTACIJOM ================= */
+newBtn.onclick = async () => {
+  if (!gameId) return;
+
+  const gameRef = db.ref("games/" + gameId);
+
+  // prvo uzmi trenutnu igru
+  const snapshot = await gameRef.get();
+  const gameData = snapshot.val();
+  
+ if(gameData && !gameData.finished && !gameData.mainSolved){
+  const proceed = await showConfirm(
+    "Još nije završena ova asocijacija.<br>Da li je želite prekinuti i početi novu?"
+  );
+
+  if(!proceed) return;
+}
+
+  // sada ide transakcija
+  await gameRef.transaction(game => {
+    if (!game) return;
+
+    const total = gameDataStatic.length;
+
+    if (!game.usedAssocIndexes)
+      game.usedAssocIndexes = [];
+
+    let available = [];
+    for (let i = 0; i < total; i++) {
+      if (!game.usedAssocIndexes.includes(i)) {
+        available.push(i);
+      }
+    }
+
+    if (available.length === 0) {
+      game.usedAssocIndexes = [];
+      available = Array.from({ length: total }, (_, i) => i);
+    }
+
+    const assocIndex = available[Math.floor(Math.random() * available.length)];
+    game.usedAssocIndexes.push(assocIndex);
+
+    const assoc = gameDataStatic[assocIndex];
+
+    Object.keys(game.players).forEach(id => {
+      game.players[id].score = 0;
+    });
+
+    const playerIds = Object.keys(game.players);
+    const currentIndex = playerIds.indexOf(game.currentPlayer);
+    const nextStarter = playerIds[(currentIndex + 1) % playerIds.length];
+
+    game.assocIndex = assocIndex;
+    game.columns = assoc.columns.map(() => ({ openedCells: [], solved: false }));
+    game.mainSolved = false;
+    game.mainWrong = false;
+    game.mainWrongText = "";
+    game.finished = false;
+    game.openedThisTurn = null;
+    game.started = true;
+    game.currentPlayer = nextStarter;
+    game.turnEndTime = Date.now() + 30 * 1000;
+
+    return game;
+  });
+
+  // lokalni reset inputa
+  mainInput.value = "";
+  mainInput.style.background = "";
+  mainInput.style.color = "";
+};
+
+
+}
+
+/* ================= JOIN ================= */
+joinBtn.onclick = async () => {
+
+  const name = playerNameInput.value.trim();
+  const room = roomInput.value.trim();
+
+  if (!name || !room) {
+   await showAlert("Molimo unesite ime i broj sobe.");
+    return;
+  }
+
+  gameId = room;
+  const gameRef = db.ref("games/" + gameId);
+  const snap = await gameRef.once("value");
+  let data = snap.val();
+
+  /* ================= NOVA SOBA ================= */
+
+  if (!data) {
+
+    const randomIndex = getRandomAssocIndex();
+    const assoc = gameDataStatic[randomIndex];
+
+    localPlayerId = gameRef.child("players").push().key;
+
+    await gameRef.set({
+      started: false,
+      assocIndex: randomIndex,
+      usedAssoc: [randomIndex],
+      players: {
+        [localPlayerId]: {
+          name: name,
+          score: 0,
+          wins: 0
+        }
+      },
+      currentPlayer: localPlayerId,
+      columns: assoc.columns.map(() => ({ openedCells: [], solved: false })),
+      mainSolved: false,
+      openedThisTurn: null,
+      finished: false
+    });
+
+  } else {
+
+    /* ================= POVRATAK POSTOJEĆEG IGRAČA ================= */
+
+    let existingId = null;
+
+    if (data.players) {
+      for (const [id, p] of Object.entries(data.players)) {
+        if (p.name === name) {
+          existingId = id;
+          break;
+        }
+      }
+    }
+
+    if (existingId) {
+
+      localPlayerId = existingId;
+
+    } else {
+
+      localPlayerId = gameRef.child("players").push().key;
+
+      await gameRef.child("players/" + localPlayerId).set({
+        name: name,
+        score: 0,
+        wins: 0
+      });
+    }
+  }
+
+  /* ===== AUTOMATSKO BRISANJE AKO IZAĐE ===== */
+  const playerRef = db.ref("games/" + gameId + "/players/" + localPlayerId);
+  playerRef.onDisconnect().remove();
+
+  listenGame();
+};
+
+
+/* ================= LISTEN ================= */
+function listenGame() {
+  db.ref("games/" + gameId).on("value", snap => {
+    const data = snap.val();
+    if (!data) return;
+
+    gameData = data;
+    render(gameData);
+  });
+}
+
+
+/* ===== ENTER NA MOBITELU ===== */
+
+// za sva polja odgovora
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+
+    const active = document.activeElement;
+
+    if (active.classList.contains("answer")) {
+      active.blur(); 
+      active.dispatchEvent(new Event("change"));
+    }
+
+    if (active.id === "mainInput") {
+      active.blur();
+      active.dispatchEvent(new Event("change"));
+    }
+  }
+});
+
+
+</script>
+</body>
+</html>
